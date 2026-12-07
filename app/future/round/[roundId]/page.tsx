@@ -271,62 +271,11 @@ export default function SharedLiveRoundPage() {
 
         let cancelled = false;
 
-        const hydratePlayers = async (livePlayers: LiveRound["players"]) => {
-            const normalized = (Array.isArray(livePlayers) ? livePlayers : [])
-                .map((entry) => {
-                    if (typeof entry === "string") {
-                        return { id: entry, name: null as string | null, username: null as string | null };
-                    }
-                    return {
-                        id: entry?.id,
-                        name: entry?.name ?? null,
-                        username: entry?.username ?? null,
-                        avatarUrl: null as string | null,
-                    };
-                })
-                .filter((entry) => typeof entry.id === "string" && entry.id.length > 0) as Array<{
-                    id: string;
-                    name: string | null;
-                    username: string | null;
-                    avatarUrl: string | null;
-                }>;
-
-            const ids = normalized.map((p) => p.id);
-            if (ids.length === 0) {
-                if (!cancelled) setPlayers([]);
-                return;
-            }
-
-            const { data: profileRows } = await supabaseBrowser
-                .from("profiles")
-                .select("id, username, avatar_url")
-                .in("id", ids);
-
-            if (cancelled) return;
-
-            const usernameById = new Map((profileRows ?? []).map((row: any) => [String(row.id), row.username ?? null]));
-            const avatarById = new Map((profileRows ?? []).map((row: any) => [String(row.id), row.avatar_url ?? null]));
-            setPlayers(
-                normalized.map((p) => ({
-                    id: p.id,
-                    username: usernameById.get(p.id) ?? p.username ?? null,
-                    name: p.name,
-                    avatarUrl: avatarById.get(p.id) ?? null,
-                }))
-            );
-        };
-
         const load = async () => {
             setLoading(true);
             setErrorText(null);
 
-            const { data: liveRound, error: roundError } = await supabaseBrowser
-                .from("rounds_live")
-                .select("id, round_id, players, scores, course_id, layout_id, started_at, finished_at, status, mode, share_token, weather")
-                .eq("id", roundId)
-                .eq("share_token", shareToken)
-                .eq("share_enabled", true)
-                .single();
+            const { data: liveRound, error: roundError } = await supabaseBrowser.rpc("get_shared_standalone_round_v1", { p_live: roundId, p_token: shareToken });
 
             if (cancelled) return;
 
@@ -339,7 +288,7 @@ export default function SharedLiveRoundPage() {
 
             const nextRound = liveRound as LiveRound;
             setRound(nextRound);
-            await hydratePlayers(nextRound.players ?? []);
+
 
             const [layoutRes, courseRes, courseImageRes, layoutHolesRes] = await Promise.all([
                 supabaseBrowser
@@ -406,6 +355,60 @@ export default function SharedLiveRoundPage() {
         };
     }, [roundId, shareToken]);
 
+    // Refresh profile metadata only when the filtered roster changes.
+    const publicRosterKey = JSON.stringify(round?.players ?? []);
+    useEffect(() => {
+        let cancelled = false;
+        const hydratePlayers = async (livePlayers: LiveRound["players"]) => {
+            const normalized = (Array.isArray(livePlayers) ? livePlayers : [])
+                .map((entry) => {
+                    if (typeof entry === "string") {
+                        return { id: entry, name: null as string | null, username: null as string | null };
+                    }
+                    return {
+                        id: entry?.id,
+                        name: entry?.name ?? null,
+                        username: entry?.username ?? null,
+                        avatarUrl: null as string | null,
+                    };
+                })
+                .filter((entry) => typeof entry.id === "string" && entry.id.length > 0) as Array<{
+                    id: string;
+                    name: string | null;
+                    username: string | null;
+                    avatarUrl: string | null;
+                }>;
+
+            const ids = normalized.map((p) => p.id);
+            if (ids.length === 0) {
+                if (!cancelled) setPlayers([]);
+                return;
+            }
+
+            const { data: profileRows } = await supabaseBrowser
+                .from("profiles")
+                .select("id, username, avatar_url")
+                .in("id", ids);
+
+            if (cancelled) return;
+
+            const usernameById = new Map((profileRows ?? []).map((row: any) => [String(row.id), row.username ?? null]));
+            const avatarById = new Map((profileRows ?? []).map((row: any) => [String(row.id), row.avatar_url ?? null]));
+            setPlayers(
+                normalized.map((p) => ({
+                    id: p.id,
+                    username: usernameById.get(p.id) ?? p.username ?? null,
+                    name: p.name,
+                    avatarUrl: avatarById.get(p.id) ?? null,
+                }))
+            );
+        };
+
+
+        void hydratePlayers(round?.players ?? []);
+        return () => { cancelled = true; };
+    }, [publicRosterKey]);
+
     useEffect(() => {
         if (!round?.started_at || !round?.course_id || !round?.layout_id || players.length === 0) return;
 
@@ -450,16 +453,15 @@ export default function SharedLiveRoundPage() {
     useEffect(() => {
         if (!roundId || !shareToken) return;
 
+        let cancelled = false;
         const poller = setInterval(async () => {
-            const { data } = await supabaseBrowser
-                .from("rounds_live")
-                .select("id, round_id, players, scores, course_id, layout_id, started_at, finished_at, status, mode, share_token, weather")
-                .eq("id", roundId)
-                .eq("share_token", shareToken)
-                .eq("share_enabled", true)
-                .maybeSingle();
+            const { data, error } = await supabaseBrowser.rpc("get_shared_standalone_round_v1", { p_live: roundId, p_token: shareToken });
 
-            if (!data) return;
+            if (cancelled || error) return;
+            if (!data) {
+                setRound(null); setPlayers([]); setRatingByPlayerId({});
+                setErrorText("This shared scorecard is unavailable or expired."); return;
+            }
 
             const next = data as LiveRound;
             setRound((prev) => {
@@ -472,12 +474,13 @@ export default function SharedLiveRoundPage() {
             });
         }, 4000);
 
-        return () => clearInterval(poller);
+        return () => { cancelled = true; clearInterval(poller); };
     }, [roundId, shareToken]);
 
     useEffect(() => {
         if (!roundId || !shareToken) return;
 
+        let cancelled = false;
         setSyncStatus("connecting");
 
         const channel = supabaseBrowser
@@ -490,20 +493,14 @@ export default function SharedLiveRoundPage() {
                     table: "rounds_live",
                     filter: `id=eq.${roundId}`,
                 },
-                (payload) => {
-                    const next = payload.new as LiveRound;
-                    if (typeof next.share_token === "string" && next.share_token !== shareToken) {
-                        return;
-                    }
-
-                    setRound((prev) => {
-                        const changed = detectLastChangedCell(prev?.scores, next.scores);
-                        if (changed) triggerCellHighlight(changed);
-                        return {
-                            ...(prev ?? next),
-                            ...next,
-                        };
-                    });
+                () => {
+                    // Realtime invalidates only: never render raw group payloads.
+                    void Promise.resolve(supabaseBrowser.rpc("get_shared_standalone_round_v1", { p_live: roundId, p_token: shareToken }))
+                        .then(({ data, error }) => {
+                            if (cancelled || error) return;
+                            setRound(data as LiveRound | null);
+                            if (!data) { setPlayers([]); setRatingByPlayerId({}); setErrorText("This shared scorecard is unavailable or expired."); }
+                        }).catch(() => {});
                 }
             )
             .subscribe((status) => {
@@ -517,6 +514,7 @@ export default function SharedLiveRoundPage() {
             });
 
         return () => {
+            cancelled = true;
             supabaseBrowser.removeChannel(channel);
         };
     }, [roundId, shareToken]);
@@ -577,7 +575,7 @@ export default function SharedLiveRoundPage() {
             scores: Record<string, { score?: number } | number>;
         }>;
 
-        const rows = players.map((player) => {
+        const rows = players.filter(player => round.players.some(p => (typeof p === "string" ? p : p.id) === player.id)).map((player) => {
             const playerScores = round.scores?.[player.id] ?? {};
 
             let total = 0;

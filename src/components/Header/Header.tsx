@@ -11,6 +11,7 @@ import { MenuItem } from "../Header/MenuItem"; // juster path hvis MenuItem ligg
 
 type AccessInfo = {
     membership: string;
+    membershipRecheckMs?: number | null;
     avatarUrl: string | null;
     fullName: string | null;
     username: string | null;
@@ -81,6 +82,7 @@ export default function Header() {
         if (!session?.user) return;
         let active = true, request = 0;
         const owner = session.user.id, revision = authRevision.current;
+        let expiryTimer: ReturnType<typeof setTimeout> | undefined;
         const loadAccess = async () => {
             const attempt = ++request;
             try {
@@ -90,6 +92,10 @@ export default function Header() {
                 const body = response.ok ? await response.json() as { invitations?: ActiveCourseInvitation[] } : null;
                 if (!active || attempt !== request || revision !== authRevision.current || sessionRef.current?.user.id !== owner) return;
                 setAccess(nextAccess);
+                if (expiryTimer) clearTimeout(expiryTimer);
+                if ('membershipRecheckMs' in nextAccess && typeof nextAccess.membershipRecheckMs === 'number') {
+                    expiryTimer = setTimeout(() => { setAccess(null); void loadAccess(); }, Math.min(nextAccess.membershipRecheckMs + 25, 2147483647));
+                }
                 if (body) setInvitations(body.invitations ?? []);
             } catch {
                 // A metadata/network failure must not clear an authenticated session.
@@ -99,7 +105,20 @@ export default function Header() {
         const timer = window.setTimeout(() => { void loadAccess(); }, 0);
         const changed = () => { setShowInvitations(false); void loadAccess(); };
         window.addEventListener("course-invitations-changed", changed);
-        return () => { active = false; window.clearTimeout(timer); window.removeEventListener("course-invitations-changed", changed); };
+        const resumeAccess = () => { if (document.visibilityState === 'visible') void loadAccess(); };
+        document.addEventListener('visibilitychange', resumeAccess);
+        let profileKey: string | null = null;
+        const channel = supabaseBrowser.channel('web-membership-' + owner)
+            .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles', filter: 'id=eq.' + owner }, payload => {
+                const row = payload.new;
+                const key = JSON.stringify([row.membership,row.role,row.membership_status,row.membership_expires_at,row.membership_origin,row.membership_campaign_id]);
+                if (key !== profileKey) { profileKey = key; void loadAccess(); }
+            })
+            .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'membership_registration_settings' }, () => { void loadAccess(); })
+            .subscribe();
+        return () => { active = false; window.clearTimeout(timer); if (expiryTimer) clearTimeout(expiryTimer);
+            window.removeEventListener('course-invitations-changed', changed);
+            document.removeEventListener('visibilitychange', resumeAccess); void supabaseBrowser.removeChannel(channel); };
     }, [session]);
 
     const isLoggedIn = !!session?.user;

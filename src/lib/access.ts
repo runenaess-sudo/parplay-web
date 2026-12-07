@@ -20,7 +20,11 @@ export async function getUserAccess() {
         .eq("id", user.id)
         .single();
 
-    const membership = profile?.membership ?? "basic";
+    const { data: effective, error: membershipError } = await supabase.rpc('get_my_effective_membership_v1');
+    const membership = !membershipError && ['basic','pro','premium','admin'].includes(effective?.membership)
+        ? effective.membership : 'basic';
+    const recheckMs = !membershipError && effective?.recheck_at
+        ? Date.parse(effective.recheck_at) - Date.parse(effective.server_now) : null;
 
     const { data: limits } = await supabase
         .from("membership_limits")
@@ -38,6 +42,7 @@ export async function getUserAccess() {
 
     return {
         membership,
+        membershipRecheckMs: recheckMs !== null && Number.isFinite(recheckMs) ? Math.max(0, recheckMs) : null,
         avatarUrl: profile?.avatar_url ?? null,
         fullName: profile?.full_name ?? null,
         username: profile?.username ?? null,
