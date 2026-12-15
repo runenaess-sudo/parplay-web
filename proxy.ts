@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { ownAccountStatus } from "@/lib/account-status";
 import { getVerifiedServerUser } from "@/lib/supabase-server";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -15,6 +16,8 @@ export async function proxy(req: NextRequest) {
     // Tillat offentlig startside, login/auth og delte live-runder.
     const publicPath = (
         pathname === "/" ||
+        // Public legal, privacy and support information; no protected prefixes.
+        ["/account-restricted", "/privacy", "/terms", "/community-guidelines", "/privacy-choices", "/delete-account", "/support"].includes(pathname) ||
         pathname.startsWith("/login") ||
         pathname.startsWith("/auth") ||
         pathname.startsWith("/course-invite/") ||
@@ -66,6 +69,15 @@ export async function proxy(req: NextRequest) {
     });
     try {
         const user = await getVerifiedServerUser(client);
+        if (user && !["/account-restricted", "/privacy", "/terms", "/community-guidelines", "/privacy-choices", "/delete-account", "/support"].includes(pathname)) {
+            const { data } = await client.auth.getSession();
+            if (!data.session) return login();
+            const status = await ownAccountStatus(data.session.access_token);
+            if (status.status !== "active") {
+                const target = req.nextUrl.clone(); target.pathname = "/account-restricted"; target.search = "";
+                return finish(NextResponse.redirect(target));
+            }
+        }
         return !user && !bypassRedirect ? login() : response;
     } catch {
         // Do not discard cookies or redirect to login on an Auth/network outage.

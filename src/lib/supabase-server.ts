@@ -1,3 +1,4 @@
+import { authorizePlayTVResponse } from "./playtv-media";
 import { createServerClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
@@ -49,6 +50,7 @@ export async function supabaseServer() {
     const cookieStore = await cookies();
 
     return createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        global: { fetch: async (input, init) => authorizePlayTVResponse(await fetch(input, init), input, init) },
         cookies: createCookieAdapter(cookieStore),
     });
 }
@@ -57,6 +59,7 @@ export async function supabaseServerWithResponse(response: NextResponse) {
     const cookieStore = await cookies();
 
     return createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        global: { fetch: async (input, init) => authorizePlayTVResponse(await fetch(input, init), input, init) },
         cookies: {
             getAll() {
                 const all = cookieStore.getAll();

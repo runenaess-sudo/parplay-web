@@ -1,4 +1,6 @@
+import AccountAccessBoundary from "@/components/AccountAccessBoundary";
 import AuthSync from "@/components/AuthSync";
+import Footer from "@/components/Footer/Footer";
 import Header from "@/components/Header/Header";
 import "mapbox-gl/dist/mapbox-gl.css";
 import type { Metadata } from "next";
@@ -42,9 +44,12 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
+        <AccountAccessBoundary>
         <Header />
         <AuthSync />
         {children}
+        <Footer />
+        </AccountAccessBoundary>
       </body>
     </html>
   );

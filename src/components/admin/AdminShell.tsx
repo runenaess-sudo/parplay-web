@@ -7,6 +7,7 @@ import { communityModeratedEvent } from "@/lib/community-admin";
 import DiagnosesLink from './DiagnosesLink';
 
 const items = [
+    { href: "/admin/playtv-moderation", label: "Play-TV Moderation" },
     { href: "/admin/suggestions", label: "Suggestions" },
     { href: "/admin", label: "Overview", exact: true },
     { href: "/admin/course-claims", label: "Course Claims" },

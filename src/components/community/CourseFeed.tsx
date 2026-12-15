@@ -3,7 +3,8 @@ import { courseCommunityHref, courseFeedArgs } from '@/lib/community-course';
 import { supabaseBrowser as db } from '@/lib/supabase-browser';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import CommunityModal from './CommunityModal';
+import SocialSafetyActions from '../safety/SocialSafetyActions';
+import {useHiddenSocialAuthors} from '../safety/socialVisibility';
 import ShareExperience from './ShareExperience';
 import ExperienceCard from './ExperienceCard';
 import type {ExperiencePost} from './experiencePresentation';
@@ -19,6 +20,7 @@ function locate() {
     return locationAttempt;
 }
 export default function CourseFeed({ courseId, courseName, preview = false }: { courseId?: string; courseName?: string; preview?: boolean }) {
+    const hiddenAuthors=useHiddenSocialAuthors();
     const [scope, setScope] = useState('nearby');
     const [country, setCountry] = useState('');
     const [countries, setCountries] = useState<{ value: string; label: string }[]>([]);
@@ -32,8 +34,6 @@ export default function CourseFeed({ courseId, courseName, preview = false }: { 
     const [revision, setRevision] = useState(0);
     const [user, setUser] = useState<string | null>(null);
     const [share, setShare] = useState(false);
-    const [report, setReport] = useState<Post | null>(null);
-    const [reason, setReason] = useState('');
     const [notice, setNotice] = useState('');
     const [busy, setBusy] = useState(false);
     const lock = useRef(false);
@@ -64,27 +64,19 @@ export default function CourseFeed({ courseId, courseName, preview = false }: { 
         catch { setNotice('Reaction could not be saved. Try again.'); }
         finally { lock.current = false; setBusy(false); }
     }
-    async function sendReport() {
-        if (!report || lock.current) return;
-        lock.current = true; setBusy(true);
-        try { const { error } = await db.rpc('report_community_post_v1', { p_post_id: report.id, p_reason: reason.trim() }); if (error) throw error; setReport(null); setNotice('Your report is recorded for review.'); }
-        catch { setNotice('Could not send report. Try again.'); }
-        finally { lock.current = false; setBusy(false); }
-    }
     const name = courseName || result?.course_name;
     const posts = preview ? result?.items.slice(0, 3) : result?.items;
     return <section className="space-y-4 text-white wrap-anywhere">
         <h2 className="text-xl font-semibold">{preview ? 'Player experiences' : 'Courses'}</h2>
         {courseId ? <div><p className="text-emerald-200">{name || 'Course experiences'}</p>{!preview && <Link href="/community?category=course" className="mt-2 inline-block text-sm text-cyan-200">Browse all Courses experiences →</Link>}</div> : <div className="space-y-3"><div className="flex flex-wrap gap-2">{[['nearby', 'Nearby · 250 km'], ['country', 'Country'], ['all', 'All']].map(([value, label]) => <button key={value} disabled={value === 'nearby' && locationReady && !position} aria-pressed={scope === value} className={`${button} ${scope === value ? 'bg-emerald-500/15' : ''}`} onClick={() => { scopeChanged.current = true; reset(); setScope(value); }}>{label}</button>)}</div>{scope === 'country' && <label className="block text-sm">Country<select value={country} onChange={e => { reset(); setCountry(e.target.value); }} className="ml-2 max-w-full rounded-lg bg-[#172b25] p-3"><option value="">Select a country</option>{countries.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}</select></label>}{locationMessage && <p role="status" className="text-sm text-slate-400">{locationMessage}</p>}</div>}
         {!preview && <div className="flex gap-2">{['newest', 'helpful'].map(s => <button className={button} key={s} aria-pressed={sort === s} onClick={() => { reset(); setSort(s); }}>{s === 'newest' ? 'Newest' : 'Most helpful'}</button>)}</div>}
-        {notice && !report && <p role="status">{notice}</p>}
+        {notice && <p role="status">{notice}</p>}
         {error ? <p role="alert">{error} <button className={button} onClick={() => { reset(); setRevision(n => n + 1); }}>Retry</button></p> : !courseId && scope === 'country' && !country ? <p>Select a country to see experiences.</p> : !result ? <p role="status">Loading course experiences…</p> : <>
             {!posts?.length && <p className="text-slate-400">No approved experiences for this course or scope yet.</p>}
-            {posts?.map(p=><ExperienceCard key={p.id} post={p} busy={busy} onReact={reaction=>{void react(p,reaction);}}>{!preview&&<button className={button} onClick={()=>{if(auth()){setReason('');setNotice('');setReport(p);}}}>Report</button>}</ExperienceCard>)}
+            {posts?.filter(p=>!hiddenAuthors.has(p.author_user_id??'')).map(p=><ExperienceCard key={p.id} post={p} busy={busy} onReact={reaction=>{void react(p,reaction);}}><SocialSafetyActions reportButton target={{type:"community_post",id:p.id}} authorId={p.author_user_id} onBlocked={()=>{setResult(null);setRevision(n=>n+1);}}/></ExperienceCard>)}
             {preview ? courseId && (result.items.length > 3 || result.has_more) && <Link className="inline-block text-emerald-200" href={courseCommunityHref(courseId)}>View more →</Link> : <div className="flex gap-3"><button className={button} disabled={!offset} onClick={() => { setResult(null); setOffset(n => n - 20); }}>Previous</button><button className={button} disabled={!result.has_more || offset >= 10000} onClick={() => { setResult(null); setOffset(n => n + 20); }}>Next</button></div>}
         </>}
         {courseId && name && <button className={`${button} bg-emerald-500/10`} onClick={() => { if (auth()) setShare(true); }}>Share your experience</button>}
         {share && <ShareExperience category="course" contextType="course" contextId={courseId} contextName={name ?? undefined} onClose={() => setShare(false)} />}
-        {report && <CommunityModal title="Report experience" onClose={() => { if (!lock.current) setReport(null); }}><form onSubmit={e => { e.preventDefault(); void sendReport(); }}><label>Reason<textarea required maxLength={500} value={reason} onChange={e => setReason(e.target.value)} className="my-3 block w-full rounded-lg bg-white/10 p-3" /></label>{notice && <p role="alert">{notice}</p>}<button className={button} disabled={busy || !reason.trim()}>Send report</button></form></CommunityModal>}
     </section>;
 }

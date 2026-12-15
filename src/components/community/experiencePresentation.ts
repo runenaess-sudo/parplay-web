@@ -1,4 +1,5 @@
 export type ExperiencePost = {
+ author_user_id?: string;
  id: string; title: string; body: string; category?: string; author_name?: string; author_avatar?: string | null;
  published_at?: string | null; submitted_at?: string; status?: 'PENDING' | 'APPROVED' | 'DECLINED';
  source_round_id?: string | null; context_id?: string; context_name?: string; layout_name?: string | null;

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import SocialReports from '@/components/admin/SocialReports';
 import { communityCategories, communityTabs, communityPostsTabs, communityModeratedEvent, type CommunityCounts, type CommunityTab, type ModerationItem } from '@/lib/community-admin';
 
 const button = 'rounded-xl border border-white/15 px-4 py-2 text-sm disabled:opacity-40 disabled:cursor-not-allowed';
@@ -30,6 +31,7 @@ export default function UserMessages({ postsOnly = false }: { postsOnly?: boolea
     const locked = useRef(false);
 
     useEffect(() => {
+        if (tab === 'REPORTS') { setItems([]); setLoading(false); return; }
         const controller = new AbortController();
         async function load() {
             setLoading(true); setError(null); setItems([]); setMore(false);
@@ -90,10 +92,10 @@ export default function UserMessages({ postsOnly = false }: { postsOnly?: boolea
                 {Object.entries(communityCategories).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
         </label>}
-        {tab === 'REPORTS' && <p className="text-sm text-gray-300">Reports are available for investigation. Review/resolution actions are not available yet; reporting does not unpublish a post.</p>}
+        {tab === 'REPORTS' && <SocialReports />}
         {notice && <p role="status" className="text-emerald-300">{notice}</p>}
         {error && <div role="alert" className="text-red-300">{error} <button className={button} disabled={busy} onClick={() => setRevision(value => value + 1)}>Retry loading</button></div>}
-        {loading ? <p role="status">Loading messages...</p> : !error && !items.length ? <p className="text-gray-300">{tab === 'PENDING' ? 'No posts waiting for review.' : tab === 'REPORTS' ? 'No Community reports.' : 'No posts in this queue.'}</p> : null}
+        {tab !== 'REPORTS' && loading ? <p role="status">Loading messages...</p> : tab !== 'REPORTS' && !error && !items.length ? <p className="text-gray-300">{tab === 'PENDING' ? 'No posts waiting for review.' : 'No posts in this queue.'}</p> : null}
         {!loading && items.map(item => <article key={item.report_id ?? item.id} className="min-w-0 space-y-3 rounded-2xl border border-white/10 bg-white/5 p-5 [overflow-wrap:anywhere]">
             <div className="flex items-center gap-3">
                 <Avatar key={item.author_avatar} uri={item.author_avatar} name={item.author_name || 'Player'} />
@@ -115,7 +117,7 @@ export default function UserMessages({ postsOnly = false }: { postsOnly?: boolea
                 <button disabled={busy} aria-label="Delete approved Community post" onClick={() => void moderate(item.id, 'DECLINED', true)} className={`${button} border-red-300/30 text-red-200`}>{busy ? 'Removing...' : 'Delete'}</button>
             </div>}
         </article>)}
-        <div className="flex flex-wrap items-center gap-3">
+        <div hidden={tab === 'REPORTS'} className="flex flex-wrap items-center gap-3">
             <button className={button} disabled={busy || loading || offset === 0} onClick={() => setOffset(value => Math.max(0, value - 20))}>Previous</button>
             <span className="text-sm text-gray-400">Page {offset / 20 + 1}</span>
             <button className={button} disabled={busy || loading || !more || offset >= 10000} onClick={() => setOffset(value => value + 20)}>Next</button>

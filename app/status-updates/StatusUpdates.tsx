@@ -1,5 +1,7 @@
 ﻿'use client';
 import Link from 'next/link';
+import SocialSafetyActions from '@/components/safety/SocialSafetyActions';
+import {useHiddenSocialAuthors} from '@/components/safety/socialVisibility';
 import SuggestImprovement from './SuggestImprovement';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -13,6 +15,7 @@ type Data={rows?:Update[];update?:Update;comments?:Comment[];admin:boolean;user_
 type Editor={id?:string;revision?:number;headline:string;body:string};
 export default function StatusUpdates({id,management=false}:{id?:string;management?:boolean}) {
  const router=useRouter();
+ const hiddenAuthors=useHiddenSocialAuthors();
  const listHref=management?'/admin/suggestions?view=updates':'/status-updates';
  const [data,setData]=useState<Data|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[unauthorized,setUnauthorized]=useState(false);
@@ -95,12 +98,13 @@ export default function StatusUpdates({id,management=false}:{id?:string;manageme
    {!rows.length?<p className="text-slate-400">No updates yet.</p>:<table className="w-full table-fixed rounded-2xl bg-[#161a2b] text-left"><thead><tr className="text-sm text-slate-400"><th className="w-28 px-4 py-4 sm:w-44">Date</th><th>Update</th></tr></thead><tbody>{data.rows?.map(row=><tr key={row.id} className="border-t border-white/10"><td className="px-4 py-5 text-sm text-slate-400">{statusDate(row.published_at)}</td><td className="break-words py-4"><Link className="font-semibold text-orange-200 hover:underline" href={management?'/admin/suggestions?view=updates&id='+row.id:'/status-updates/'+row.id}>{row.headline}</Link></td></tr>)}</tbody></table>}
   </>}
   {!loading&&data?.update&&<>
-   <article className="space-y-4 rounded-2xl border border-white/10 bg-[#161a2b] p-5 sm:p-8"><h2 className="break-words text-2xl font-bold">{data.update.headline}</h2><p className="text-sm text-slate-400">{statusDate(data.update.published_at)}</p><p className="whitespace-pre-wrap break-words leading-relaxed">{data.update.body}</p></article>
+   <article className="space-y-4 rounded-2xl border border-white/10 bg-[#161a2b] p-5 sm:p-8"><h2 className="break-words text-2xl font-bold">{data.update.headline}</h2><p className="text-sm text-slate-400">{statusDate(data.update.published_at)}</p><p className="whitespace-pre-wrap break-words leading-relaxed">{data.update.body}</p>{!management&&<SocialSafetyActions target={{type:"status_update",id:data.update.id}} onBlocked={()=>router.push(listHref)}/>}</article>
    {management&&data.admin&&<div className="flex gap-2"><button className={button} disabled={busy} onClick={()=>setEditor({...data.update!})}>Edit update</button><button className={button} disabled={busy} onClick={()=>{if(window.confirm('Delete this update and remove it from the published list?'))void run(async()=>{await mutation({kind:'update',action:'delete',id,revision:data.update!.revision});router.push(listHref);});}}>Delete update</button></div>}
    {data.update.publication_status==='published'&&<section className="space-y-4 border-t border-white/10 pt-5"><h2 className="text-xl font-semibold">Comments</h2>
     {management&&data.admin&&<button className={button} disabled={busy} onClick={()=>{setHidden(!hidden);refresh(true);}}>{hidden?'Visible comments':'Hidden comments'}</button>}
     {!data.comments?.length&&<p className="text-slate-400">{hidden?'No hidden comments.':'No comments yet.'}</p>}
-    {data.comments?.map(row=><article key={row.id} className="space-y-2 rounded-xl border border-white/10 bg-white/5 p-4"><div className="flex flex-wrap justify-between gap-2"><strong>{row.author_name}</strong><time dateTime={row.created_at} className="text-sm text-slate-400">{statusDate(row.created_at)}</time></div><p className="whitespace-pre-wrap break-words">{row.body}</p><div className="flex flex-wrap gap-2">
+    {data.comments?.filter(row=>management||!hiddenAuthors.has(row.author_id)).map(row=><article key={row.id} className="space-y-2 rounded-xl border border-white/10 bg-white/5 p-4"><div className="flex flex-wrap justify-between gap-2"><strong>{row.author_name}</strong><time dateTime={row.created_at} className="text-sm text-slate-400">{statusDate(row.created_at)}</time></div><p className="whitespace-pre-wrap break-words">{row.body}</p><div className="flex flex-wrap gap-2">
+     {!management&&row.author_id!==data.user_id&&<SocialSafetyActions target={{type:"status_comment",id:row.id}} authorId={row.author_id} onBlocked={()=>refresh()}/>}
      {row.author_id===data.user_id&&<><button className={button} disabled={busy} onClick={()=>{setEditing(row);setComment(row.body);}}>Edit</button><button className={button} disabled={busy} onClick={()=>void actComment(row,'delete')}>Delete</button></>}
      {management&&data.admin&&<button className={button} disabled={busy} onClick={()=>void actComment(row,row.moderation_status==='hidden'?'show':'hide')}>{row.moderation_status==='hidden'?'Show comment':'Hide comment'}</button>}
     </div></article>)}

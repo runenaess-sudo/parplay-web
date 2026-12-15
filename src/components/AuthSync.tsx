@@ -7,12 +7,10 @@ import { useEffect } from "react";
 export default function AuthSync() {
     useEffect(() => {
         (async () => {
-            const { data: sessionData } = await supabaseBrowser.auth.getSession();
-            console.log("Auth init session:", sessionData);
+            await supabaseBrowser.auth.getSession();
         })();
 
-        const { data: sub } = supabaseBrowser.auth.onAuthStateChange((_event, session) => {
-            console.log("Auth event:", _event, session);
+        const { data: sub } = supabaseBrowser.auth.onAuthStateChange(() => {
         });
 
         return () => sub?.subscription?.unsubscribe?.();
