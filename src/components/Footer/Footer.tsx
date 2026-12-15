@@ -20,7 +20,7 @@ export default function Footer() {
     { title: 'support', links: [['/support', 'public.nav.support'], ['/delete-account', 'public.nav.deletion']] },
     { title: 'legal', links: [['/privacy', 'public.nav.privacy'], ['/terms', 'public.nav.terms'], ['/community-guidelines', 'public.nav.community'], ['/privacy-choices', 'public.nav.choices']] },
   ];
-  return <footer lang={language} className="mt-auto shrink-0 border-t border-white/10 bg-[#202328] px-5 py-12 text-slate-200 sm:px-8">
+  return <footer lang={language} className="mt-auto shrink-0 border-t border-white/10 bg-[#0d1420] px-5 py-12 text-slate-200 sm:px-8">
     <div className="mx-auto max-w-7xl">
       <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1.3fr]">
         <div><Link href="/" aria-label={'ParPlay — ' + t('public.nav.home')}><Image src="/pp_logo.png" alt="ParPlay" width={160} height={64} className="h-auto max-w-40"/></Link><p className="mt-5 text-sm text-slate-300">{t('public.tagline')}</p></div>
