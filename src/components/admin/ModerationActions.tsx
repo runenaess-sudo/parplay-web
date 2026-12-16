@@ -45,7 +45,7 @@ export default function ModerationActions({
     'suspend',
     'ban',
     'lift',
-    ...(report && report.target_type !== 'profile' ? ['remove'] : []),
+    ...(report && !['profile', 'behavior'].includes(report.target_type) ? ['remove'] : []),
   ];
   const labels: Record<string, string> = {
     review: 'Mark as Under Review',

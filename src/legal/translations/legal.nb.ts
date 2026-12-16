@@ -1,8 +1,11 @@
-// Complete Norwegian translations of the supplied Version 1.0 drafts.
+// Final Version 1.0 legal documents, effective 16 December 2026.
 // Document content is independent of the mobile presentation.
 const privacy = `# ParPlay personvernerklæring
 
 Versjon 1.0
+
+Sist oppdatert: 16. desember 2026
+Ikrafttredelsesdato: 16. desember 2026
 
 ## 1. Innledning
 
@@ -124,7 +127,7 @@ Der GDPR kommer til anvendelse, behandler ParPlay personopplysninger på følgen
 
 **Berettigede interesser:** For å ivareta sikkerhet, forebygge misbruk, beskytte konkurransenes integritet og drifte og forbedre tjenesten, der dine rettigheter ikke går foran disse interessene.
 
-**Samtykke:** For valgfri behandling som krever ditt samtykke, inkludert ekstern KI-behandling.
+**Samtykke:** For valgfri behandling som krever ditt samtykke, inkludert valgfri ekstern KI-behandling for Caddy og My Journal.
 
 **Rettslige forpliktelser:** Der behandlingen er nødvendig for å overholde gjeldende lov.
 
@@ -169,17 +172,23 @@ Disse funksjonene kan bruke relevante opplysninger om utstyret ditt, spillet dit
 
 ParPlay bruker OpenAI som ekstern leverandør av KI-tjenester.
 
-Før personopplysninger sendes til ekstern KI-behandling, vil du bli bedt om et separat samtykke.
+Før personopplysninger sendes til OpenAI for Caddy eller My Journal, vil du bli bedt om et separat, frivillig samtykke. Dette samtykket gjelder disse valgfrie funksjonene.
 
 Dette samtykket omfatter også automatisk bakgrunnsanalyse av journalopplysninger der det er aktuelt.
 
 Vi tar sikte på å begrense opplysningene som sendes, til det som er nødvendig for den aktuelle funksjonen.
 
-Du kan trekke tilbake samtykket ditt under Innstillinger. Tilbaketrekking stanser videre behandling basert på samtykket, men påvirker ikke lovligheten av tidligere behandling.
+Du kan trekke tilbake samtykket ditt under Innstillinger. Tilbaketrekking stanser ny samtykkebasert ekstern KI-behandling, inkludert ventende bakgrunnsanalyse av journalopplysninger, men påvirker ikke lovligheten av tidligere behandling. Dette sletter ikke automatisk journalnotatene dine eller ferdige KI-resultater, og opplysninger som allerede er sendt til en ekstern leverandør, kan ikke tilbakekalles ved å trekke tilbake samtykket. Begrensede opplysninger om samtykke og tilbaketrekking beholdes for å dokumentere valgene dine; sletteforespørsler håndteres etter bestemmelsene om kontosletting og lagring nedenfor.
 
-Du kan fortsette å bruke ordinære ParPlay-funksjoner uten å samtykke til ekstern KI-behandling.
+Du kan fortsette å bruke ordinære ParPlay-funksjoner uten å samtykke til ekstern KI-behandling for Caddy og My Journal.
 
 KI-genererte anbefalinger er veiledende og kan være unøyaktige.
+
+### Separat publiseringsmoderering for Play-TV
+
+En obligatorisk KI-støttet publiseringskontroll for Play-TV er implementert, men er ennå ikke aktivert. Når kontrollen aktiveres, vil utvalgte bilder fra ferdig rendrede videoer og eventuell offentlig videotittel, bildetekst eller beskrivelse sendes til OpenAI for vurdering av innholdssikkerhet og sportsrelevans før publisering. Kontrollen er separat fra, og avhenger ikke av, frivillig samtykke for Caddy eller My Journal. Private meldinger, journalnotater og uvedkommende profilopplysninger sendes ikke til videomoderering.
+
+Flaggede eller usikre vurderinger sendes til manuell gjennomgang. Tekniske feil fører ikke til automatisk godkjenning. KI-vurderinger fører ikke til automatisk suspensjon eller utestengelse av kontoer. Midlertidig uthentede videobilder lagres ikke permanent av ParPlay. Kontrollen brukes ikke nå på eksisterende historiske videoer.
 
 ## 10. Reklame og kommersielle samarbeid
 
@@ -214,12 +223,13 @@ ParPlay bruker eksterne tjenesteleverandører for å drifte tjenestene sine.
 Disse omfatter:
 
 - Supabase — database, autentisering, fillagring og backend-tjenester.
-- OpenAI — valgfrie KI-baserte funksjoner.
+- OpenAI — valgfri KI-behandling for Caddy og My Journal; også den implementerte, men ennå ikke aktiverte publiseringsmodereringen for Play-TV.
 - Resend — levering av e-post.
 - Fly.io — videobehandling.
 - Vercel — hosting av nettstedet.
 - Mapbox — kart og geografisk informasjon.
 - Open-Meteo — værinformasjon.
+- Google Places — stedsøk og stedsdetaljer for støttede funksjoner for arrangementssteder.
 - Relevante plattformtjenester og tjenester for distribusjon av apper.
 
 Opplysninger deles der det er nødvendig for å levere den aktuelle funksjonen, vedlikeholde tjenesten eller oppfylle rettslige forpliktelser.
@@ -254,6 +264,10 @@ Personlige spillopplysninger, utstyrsopplysninger, journalnotater og andre konto
 
 Enkelte historiske konkurranseregistreringer, sikkerhetsopplysninger og bidrag til fellesskapet kan oppbevares etter kontosletting der det er berettiget.
 
+Rapporter og modereringshistorikk oppbevares for begrensede modererings- og sikkerhetsformål. En rapport om en privat melding kan inneholde et lagret utdrag av den rapporterte meldingen; dette betyr ikke at alle private meldinger rutinemessig kopieres for moderering. Oppbevaringen er tidsbegrenset. Dersom en konkret sak krever lengre oppbevaring, må en autorisert administrator registrere en begrunnelse og en avgrenset sluttdato for forlengelsen. Slik saksavgrenset oppbevaring kan fortsette etter kontosletting der det er nødvendig.
+
+Begrensede opplysninger om samtykke og tilbaketrekking forblir knyttet til den historiske profilreferansen for å dokumentere samtykkevalg, også etter kontosletting.
+
 Slettede brukernavn kan reserveres i 12 måneder for å forebygge identitetsmisbruk og annet misbruk.
 
 Sikkerhetskopier kan bestå midlertidig til de fjernes gjennom ordinære rutiner for oppbevaring av sikkerhetskopier.
@@ -270,7 +284,7 @@ Kontosletting fjerner muligheten til å få tilgang til den slettede kontoen og 
 
 Personlige profilopplysninger, personlige medier, utstyrsopplysninger, GPS-sporingsopplysninger, Caddy-data og journalopplysninger omfattes av sletting.
 
-Historiske resultater fra felles spill og offentlige konkurranseregistreringer kan oppbevares der det er berettiget.
+Historiske resultater fra felles spill og offentlige konkurranseregistreringer kan oppbevares der det er berettiget. En historisk profilreferanse, inkludert teknisk kontoidentifikator og permanent ParPlay-spillernummer, bevares for å opprettholde koblingene til disse registreringene. Navn, brukernavn og andre personlige profilfelt tømmes, men bevaringen av disse identifikatorene innebærer at de gjenværende registreringene ikke nødvendigvis er fullt anonyme.
 
 Baneinformasjon, oppsett, banebilder og andre bidrag til den felles banedatabasen kan forbli tilgjengelige for fellesskapet.
 
@@ -344,6 +358,9 @@ Du kan også kontakte Datatilsynet i Norge eller en annen kompetent personvernmy
 const terms = `# ParPlay brukervilkår
 
 Versjon 1.0
+
+Sist oppdatert: 16. desember 2026
+Ikrafttredelsesdato: 16. desember 2026
 
 ## 1. Innledning
 
@@ -477,7 +494,7 @@ Brukere må ikke bevisst manipulere:
 
 ParPlay kan undersøke mistanke om manipulasjon og rette uriktige eller urettmessig oppnådde resultater, statistikker, rangeringer eller belønninger.
 
-Bevisst juks eller gjentatt misbruk kan føre til begrensninger, suspensjon eller permanent avslutning av kontoen.
+Bevisst juks eller gjentatt misbruk kan føre til begrensninger, suspensjon eller permanent utestengelse fra kontoen.
 
 Utilsiktede feil i resultatføringen kan rettes gjennom tilgjengelige funksjoner eller egnede støtterutiner.
 
@@ -550,7 +567,7 @@ Du er fortsatt ansvarlig for egne diskvalg, kastbeslutninger, banestrategi og pe
 
 KI-anbefalinger gis som informasjon og utgjør ikke profesjonelle sikkerhetsråd, medisinske råd eller andre regulerte råd.
 
-Ekstern KI-behandling er underlagt ordningene for separat samtykke som er beskrevet i personvernerklæringen vår.
+Ekstern KI-behandling for Caddy og My Journal er underlagt ordningene for separat, frivillig samtykke som er beskrevet i personvernerklæringen vår. Den implementerte publiseringsmodereringen for Play-TV er separat, obligatorisk når den aktiveres, og ennå ikke aktiv. Den avhenger ikke av dette frivillige samtykket.
 
 ## 14. GPS, kart, vær og personlig sikkerhet
 
@@ -707,7 +724,7 @@ Tiltak kan omfatte:
 - Retting av manipulerte resultater eller belønninger.
 - Begrensning av tilgangen til enkeltfunksjoner.
 - Midlertidig suspensjon av kontoer.
-- Permanent avslutning av kontoer.
+- Permanent utestengelse fra kontoer.
 
 Alvorlige brudd kan føre til umiddelbare tiltak uten forutgående advarsel.
 
@@ -806,6 +823,8 @@ Du kan når som helst slutte å bruke ParPlay.
 
 ParPlay kan suspendere eller avslutte tilgangen der dette er berettiget som følge av alvorlige eller gjentatte brudd på disse vilkårene, sikkerhetshensyn, ulovlig aktivitet eller gjeldende rettslige forpliktelser.
 
+Permanent utestengelse begrenser tilgangen; den sletter ikke automatisk kontoen eller tilknyttede personopplysninger. Kontosletting er en separat prosess som reguleres av avsnitt 25 og personvernerklæringen.
+
 Der det er relevant, vil håndhevingsbeslutninger stå i forhold til bruddets art og alvorlighetsgrad.
 
 Avslutning påvirker ikke rettigheter eller forpliktelser som lovlig består etter at kontoen eller tjenesteforholdet opphører.
@@ -846,6 +865,9 @@ Nettsted: https://parplay.no
 const community = `# ParPlay retningslinjer for fellesskapet
 
 Versjon 1.0
+
+Sist oppdatert: 16. desember 2026
+Ikrafttredelsesdato: 16. desember 2026
 
 ## 1. Velkommen til ParPlay-fellesskapet
 
@@ -924,7 +946,7 @@ Følgende atferd er strengt forbudt:
 - Forsøk på å innhente sensitive personopplysninger fra mindreårige for skadelige formål.
 - Oppfordringer til mindreårige om å delta i farlige eller ulovlige aktiviteter.
 
-Mistanke om utnyttelse av barn eller annen alvorlig ulovlig aktivitet kan føre til umiddelbar avslutning av kontoen og varsling av relevante myndigheter der det er hensiktsmessig eller lovpålagt.
+Mistanke om utnyttelse av barn eller annen alvorlig ulovlig aktivitet kan føre til umiddelbar begrensning av kontotilgangen og varsling av relevante myndigheter der det er hensiktsmessig eller lovpålagt.
 
 ## 6. Respekter personvernet
 
@@ -954,6 +976,8 @@ Når du publiserer videoer eller bilder:
 - Respekter opphavsrett og krav til musikklisenser.
 - Unngå farlig eller uansvarlig atferd.
 - Følg disse retningslinjene for fellesskapet.
+
+En obligatorisk KI-støttet publiseringskontroll for Play-TV er implementert, men er ennå ikke aktivert. Når kontrollen aktiveres, vil utvalgte videobilder og offentlig videotekst kontrolleres før publisering, og flagget eller usikkert innhold sendes til manuell gjennomgang. Kontrollen er separat fra frivillig KI-samtykke for Caddy og My Journal og fører ikke til automatisk suspensjon eller utestengelse av brukere.
 
 Ikke bruk Play-TV til å trakassere, ydmyke eller utnytte andre personer.
 
@@ -1032,13 +1056,13 @@ Avhengig av bruddets art og alvorlighetsgrad kan ParPlay:
 - Rette manipulerte resultater, statistikker eller belønninger.
 - Begrense tilgangen til enkeltfunksjoner.
 - Suspendere en konto midlertidig.
-- Avslutte en konto permanent.
+- Utestenge en bruker permanent fra kontoen.
 
 Alvorlige brudd kan føre til umiddelbare tiltak uten forutgående advarsel.
 
 Gjentatte brudd kan føre til strengere håndhevingstiltak.
 
-Håndhevingsbeslutninger vil være forholdsmessige og underlagt gjeldende lov.
+Håndhevingsbeslutninger vil være forholdsmessige og underlagt gjeldende lov. Permanent utestengelse sletter ikke automatisk kontoen eller personopplysningene; kontosletting håndteres separat etter brukervilkårene og personvernerklæringen.
 
 ## 14. Klager
 

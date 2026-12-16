@@ -5,6 +5,7 @@ import { supabaseBrowser } from '@/lib/supabase-browser';
 import { ownAccountStatus } from '@/lib/account-status';
 const allowed = [
   '/account-restricted',
+  '/accept-terms',
   '/privacy',
   '/terms',
   '/community-guidelines',
@@ -18,7 +19,7 @@ export default function AccountAccessBoundary({
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const [ready, setReady] = useState(false);
+  const [checkedPath, setCheckedPath] = useState<string | null>(null);
   const [error, setError] = useState(false);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
@@ -41,15 +42,15 @@ export default function AccountAccessBoundary({
           status.status !== 'active' &&
           !allowed.includes(window.location.pathname)
         ) {
-          setReady(false);
-          window.location.replace('/account-restricted');
+          setCheckedPath(null);
+          window.location.replace(status.status === 'legal_required' ? '/accept-terms' : '/account-restricted');
           return;
         }
-        setReady(true);
+        setCheckedPath(pathname);
         setError(false);
       } catch {
         if (alive && current === serial) {
-          setReady(false);
+          setCheckedPath(null);
           setError(true);
         }
       }
@@ -77,7 +78,7 @@ export default function AccountAccessBoundary({
     };
   }, [pathname, revision]);
   if (allowed.includes(pathname)) return <>{children}</>;
-  if (!ready)
+  if (checkedPath !== pathname)
     return (
       <main className="min-h-screen bg-[#202328] p-8 text-[#B7C9E3]">
         {error ? (

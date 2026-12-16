@@ -17,7 +17,7 @@ export async function proxy(req: NextRequest) {
     const publicPath = (
         pathname === "/" ||
         // Public legal, privacy and support information; no protected prefixes.
-        ["/account-restricted", "/privacy", "/terms", "/community-guidelines", "/privacy-choices", "/delete-account", "/support"].includes(pathname) ||
+        ["/accept-terms", "/account-restricted", "/privacy", "/terms", "/community-guidelines", "/privacy-choices", "/delete-account", "/support"].includes(pathname) ||
         pathname.startsWith("/login") ||
         pathname.startsWith("/auth") ||
         pathname.startsWith("/course-invite/") ||
@@ -69,12 +69,12 @@ export async function proxy(req: NextRequest) {
     });
     try {
         const user = await getVerifiedServerUser(client);
-        if (user && !["/account-restricted", "/privacy", "/terms", "/community-guidelines", "/privacy-choices", "/delete-account", "/support"].includes(pathname)) {
+        if (user && !["/accept-terms", "/account-restricted", "/privacy", "/terms", "/community-guidelines", "/privacy-choices", "/delete-account", "/support"].includes(pathname)) {
             const { data } = await client.auth.getSession();
             if (!data.session) return login();
             const status = await ownAccountStatus(data.session.access_token);
             if (status.status !== "active") {
-                const target = req.nextUrl.clone(); target.pathname = "/account-restricted"; target.search = "";
+                const target = req.nextUrl.clone(); target.pathname = status.status === "legal_required" ? "/accept-terms" : "/account-restricted"; target.search = "";
                 return finish(NextResponse.redirect(target));
             }
         }

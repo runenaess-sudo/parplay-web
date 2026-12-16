@@ -1,8 +1,11 @@
-// Authoritative supplied Version 1.0 drafts, with approved factual corrections only.
+// Final Version 1.0 legal documents, effective 16 December 2026.
 // Plain document content; independent of React Native so web can reuse it.
 const privacy = `# ParPlay Privacy Policy
 
 Version 1.0
+
+Last updated: 16 December 2026
+Effective date: 16 December 2026
 
 ## 1. Introduction
 
@@ -124,7 +127,7 @@ Where applicable under GDPR, ParPlay processes personal information on the follo
 
 **Legitimate interests:** To maintain security, prevent abuse, protect the integrity of competitions and operate and improve the service, where these interests are not overridden by your rights.
 
-**Consent:** For optional processing that requires your consent, including external AI processing.
+**Consent:** For optional processing that requires your consent, including optional external AI processing for Caddy and My Journal.
 
 **Legal obligations:** Where processing is necessary to comply with applicable law.
 
@@ -169,17 +172,23 @@ These features may use relevant information about your equipment, gameplay, pref
 
 ParPlay uses OpenAI as an external AI service provider.
 
-Before personal information is submitted for external AI processing, you will be asked to provide separate consent.
+Before personal information is submitted to OpenAI for Caddy or My Journal, you will be asked to provide separate, voluntary consent. This consent applies to these optional features.
 
 This consent also covers automated background analysis of journal information where applicable.
 
 We aim to limit the information submitted to what is necessary for the requested functionality.
 
-You may withdraw your consent through Settings. Withdrawal will stop further processing based on that consent but does not affect the lawfulness of previous processing.
+You may withdraw your consent through Settings. Withdrawal stops new consent-based external AI processing, including pending background journal analysis, but does not affect the lawfulness of previous processing. It does not automatically delete your journal entries or completed AI results, and information already sent to an external provider cannot be recalled by withdrawing consent. Minimal records of consent and withdrawal are retained to document your choices; deletion requests are handled under the account deletion and retention provisions below.
 
-You can continue using ordinary ParPlay features without consenting to external AI processing.
+You can continue using ordinary ParPlay features without consenting to external AI processing for Caddy and My Journal.
 
 AI-generated recommendations are informational and may be inaccurate.
+
+### Separate Play-TV Publication Moderation
+
+A mandatory AI-assisted publication control for Play-TV has been implemented but is not yet activated. Once activated, sampled frames from rendered videos and any public video title, caption or description will be sent to OpenAI to assess content safety and sports relevance before publication. This control is separate from, and does not depend on, voluntary consent for Caddy or My Journal. It does not submit private messages, journal entries or unrelated profile information for video moderation.
+
+Flagged or uncertain assessments are referred for human review. Technical failures do not result in automatic approval. AI assessments do not automatically suspend or ban accounts. Temporary extracted frames are not permanently stored by ParPlay. This control is not currently applied to existing historical videos.
 
 ## 10. Advertising and Commercial Partnerships
 
@@ -214,12 +223,13 @@ ParPlay uses external service providers to operate its services.
 These include:
 
 - Supabase — database, authentication, file storage and backend services.
-- OpenAI — optional AI-powered features.
+- OpenAI — optional Caddy and My Journal AI processing; also the implemented, not yet activated Play-TV publication moderation control.
 - Resend — email delivery.
 - Fly.io — video processing.
 - Vercel — website hosting.
 - Mapbox — mapping and geographical information.
 - Open-Meteo — weather information.
+- Google Places — place search and place details for supported event-location features.
 - Relevant platform and application distribution services.
 
 Information is shared where necessary to provide the relevant functionality, maintain the service or comply with legal obligations.
@@ -254,6 +264,10 @@ Personal gameplay information, equipment information, journal entries and other 
 
 Certain historical competition records, security records and community contributions may be retained after account deletion where justified.
 
+Reports and moderation history are retained for limited moderation and security purposes. A report concerning a private message may include a stored excerpt of the reported message; this does not mean that all private messages are routinely copied for moderation. Retention is time-limited. Where a specific case requires longer retention, an authorized administrator must record a reason and a finite extension date. Such case-specific retention may continue after account deletion where necessary.
+
+Minimal consent and withdrawal records remain linked to the historical profile reference to document consent choices, including after account deletion.
+
 Deleted usernames may be reserved for 12 months to prevent impersonation and misuse.
 
 Backup copies may remain temporarily until they are removed through ordinary backup retention procedures.
@@ -270,7 +284,7 @@ Account deletion removes your ability to access the deleted account and initiate
 
 Personal profile information, personal media, equipment information, GPS tracking information, Caddy data and journal information are subject to deletion.
 
-Historical shared gameplay results and public competition records may be retained where justified.
+Historical shared gameplay results and public competition records may be retained where justified. A historical profile reference, including its technical account identifier and permanent ParPlay Player Number, is preserved to maintain links to those records. Names, usernames and other personal profile fields are cleared, but retaining these identifiers means that the remaining records are not necessarily fully anonymous.
 
 Course information, layouts, course photographs and other contributions to the shared course database may remain available to the community.
 
@@ -344,6 +358,9 @@ You may also contact the Norwegian Data Protection Authority (Datatilsynet) or a
 const terms = `# ParPlay Terms of Service
 
 Version 1.0
+
+Last updated: 16 December 2026
+Effective date: 16 December 2026
 
 ## 1. Introduction
 
@@ -477,7 +494,7 @@ Users must not deliberately manipulate:
 
 ParPlay may investigate suspected manipulation and correct inaccurate or fraudulently obtained results, statistics, rankings or rewards.
 
-Deliberate cheating or repeated abuse may result in restrictions, suspension or permanent account termination.
+Deliberate cheating or repeated abuse may result in restrictions, suspension or a permanent ban on account access.
 
 Genuine scoring mistakes may be corrected through available features or appropriate support procedures.
 
@@ -550,7 +567,7 @@ You remain responsible for your own disc selection, throwing decisions, course s
 
 AI recommendations are provided for informational purposes and do not constitute professional safety, medical or other regulated advice.
 
-External AI processing is subject to the separate consent arrangements described in our Privacy Policy.
+External AI processing for Caddy and My Journal is subject to the separate, voluntary consent arrangements described in our Privacy Policy. The implemented Play-TV publication moderation control is separate, mandatory once activated, and not yet active. It does not depend on that voluntary consent.
 
 ## 14. GPS, Maps, Weather and Personal Safety
 
@@ -707,7 +724,7 @@ Actions may include:
 - Correcting manipulated results or rewards.
 - Restricting access to individual features.
 - Temporarily suspending accounts.
-- Permanently terminating accounts.
+- Permanently banning access to accounts.
 
 Serious violations may result in immediate action without a prior warning.
 
@@ -806,6 +823,8 @@ You may stop using ParPlay at any time.
 
 ParPlay may suspend or terminate access where justified by serious or repeated violations of these Terms, security concerns, unlawful activity or applicable legal obligations.
 
+A permanent ban restricts access; it does not automatically delete the account or associated personal information. Account deletion is a separate process governed by section 25 and the Privacy Policy.
+
 Where appropriate, enforcement decisions will be proportionate to the nature and seriousness of the violation.
 
 Termination does not affect rights or obligations that lawfully continue after the account or service relationship ends.
@@ -846,6 +865,9 @@ Website: https://parplay.no
 const community = `# ParPlay Community Guidelines
 
 Version 1.0
+
+Last updated: 16 December 2026
+Effective date: 16 December 2026
 
 ## 1. Welcome to the ParPlay Community
 
@@ -924,7 +946,7 @@ The following behavior is strictly prohibited:
 - Attempts to obtain sensitive personal information from minors for harmful purposes.
 - Encouraging minors to participate in dangerous or illegal activities.
 
-Suspected child exploitation or other serious illegal activity may result in immediate account termination and reporting to relevant authorities where appropriate or legally required.
+Suspected child exploitation or other serious illegal activity may result in immediate restriction of account access and reporting to relevant authorities where appropriate or legally required.
 
 ## 6. Respect Privacy
 
@@ -954,6 +976,8 @@ When publishing videos or photographs:
 - Respect copyright and music licensing requirements.
 - Avoid dangerous or irresponsible behavior.
 - Follow these Community Guidelines.
+
+A mandatory AI-assisted Play-TV publication control has been implemented but is not yet activated. Once activated, sampled video frames and public video text will be checked before publication, with flagged or uncertain content referred for human review. This is separate from voluntary Caddy and My Journal AI consent and does not automatically suspend or ban users.
 
 Do not use Play-TV to harass, embarrass or exploit other individuals.
 
@@ -1032,13 +1056,13 @@ Depending on the nature and seriousness of a violation, ParPlay may:
 - Correct manipulated scores, statistics or rewards.
 - Restrict access to individual features.
 - Temporarily suspend an account.
-- Permanently terminate an account.
+- Permanently ban access to an account.
 
 Serious violations may result in immediate action without prior warning.
 
 Repeated violations may result in stronger enforcement measures.
 
-Enforcement decisions will be proportionate and subject to applicable law.
+Enforcement decisions will be proportionate and subject to applicable law. A permanent ban does not automatically delete the account or its personal information; account deletion is handled separately under the Terms of Service and Privacy Policy.
 
 ## 14. Appeals
 

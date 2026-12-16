@@ -1,4 +1,5 @@
 'use client';
+import legalAcceptance from './translations/legalAcceptance';
 import { useSyncExternalStore } from 'react';
 import legal from './translations/legal';
 import copy from './public-copy';
@@ -17,7 +18,7 @@ function subscribe(notify: () => void) {
   return () => { window.removeEventListener('storage', notify); window.removeEventListener(changed, notify); };
 }
 const serverLanguage = (): PublicLanguage => 'en';
-const catalogue = { en: { ...legal.en, public: copy.en }, nb: { ...legal.nb, public: copy.nb } };
+const catalogue = { en: { ...legal.en, ...legalAcceptance.en, public: copy.en }, nb: { ...legal.nb, ...legalAcceptance.nb, public: copy.nb } };
 function lookup(node: TranslationNode, path: string): string | undefined {
   let value: string | TranslationNode | undefined = node;
   for (const part of path.split('.')) value = value && typeof value === 'object' ? value[part] : undefined;

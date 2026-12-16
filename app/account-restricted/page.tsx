@@ -74,6 +74,7 @@ export default function AccountRestricted() {
         }
         const next = await ownAccountStatus(data.session.access_token, signal);
         if (signal?.aborted) return;
+        if (next.status === 'legal_required') { window.location.replace('/accept-terms'); return; }
         setStatus(next);
         if (next.status === 'active') window.location.replace('/');
       } catch {

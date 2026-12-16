@@ -1,5 +1,5 @@
 export type AccountStatus = {
-  status: 'active' | 'suspended' | 'banned' | 'deleting' | 'unavailable';
+  status: 'active' | 'legal_required' | 'suspended' | 'banned' | 'deleting' | 'unavailable';
   reason: string | null;
   started_at: string | null;
   expires_at: string | null;
@@ -26,7 +26,7 @@ export async function ownAccountStatus(
   if (!response.ok) throw Error('Account status is temporarily unavailable.');
   const data = await response.json();
   if (
-    !['active', 'suspended', 'banned', 'deleting', 'unavailable'].includes(
+    !['active', 'legal_required', 'suspended', 'banned', 'deleting', 'unavailable'].includes(
       data?.status,
     ) ||
     !Number.isFinite(Date.parse(data.server_now))
