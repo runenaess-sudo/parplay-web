@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import ModerationUsers from "@/components/admin/ModerationUsers";
 export default function AdminPage() {
     return (
         <main className="space-y-6">
@@ -26,7 +25,6 @@ export default function AdminPage() {
                 </Link>
             </div>
 
-            <section className="rounded-2xl border border-white/10 bg-black/20 p-5 shadow-xl backdrop-blur sm:p-6"><ModerationUsers /></section>
         </main>
     );
 }

@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { reportsCountEvent } from './ReportsLink';
 import { PlayTVVideo } from '@/components/playtv/PlayTVMedia';
 import ModerationActions, { type Report } from './ModerationActions';
 function ReportContent({ content }: { content: unknown }) {
@@ -67,6 +68,7 @@ export default function SocialReports() {
         if (!controller.signal.aborted) {
           setReports(p.data.reports);
           setPending(p.data.pending_count);
+          window.dispatchEvent(new CustomEvent(reportsCountEvent, { detail: p.data.pending_count }));
         }
       })
       .catch((e) => {

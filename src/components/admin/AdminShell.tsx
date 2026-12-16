@@ -5,16 +5,20 @@ import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { communityModeratedEvent } from "@/lib/community-admin";
 import DiagnosesLink from './DiagnosesLink';
+import ReportsLink from './ReportsLink';
 
 const items = [
-    { href: "/admin/playtv-moderation", label: "Play-TV Moderation" },
-    { href: "/admin/suggestions", label: "Suggestions" },
     { href: "/admin", label: "Overview", exact: true },
+    { href: "/admin/users", label: "User Administration" },
+    { href: "/admin/reports", label: "Reports" },
+    { href: "/admin/playtv-moderation", label: "Play-TV Moderation" },
+    { href: "/admin/user-messages", label: "User Messages" },
     { href: "/admin/course-claims", label: "Course Claims" },
+    { href: "/admin/foundation-fame", label: "Foundation Fame" },
+    { href: "/admin/diagnoses", label: "Diagnoses" },
+    { href: "/admin/suggestions", label: "Suggestions" },
     { href: "/admin/messages", label: "Messages" },
     { href: "/admin/moments", label: "Moments" },
-    { href: "/admin/user-messages", label: "User Messages" },
-    { href: "/admin/foundation-fame", label: "Foundation Fame" },
 ];
 
 export default function AdminShell({ children }: { children: ReactNode }) {
@@ -53,8 +57,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                     Admin
                 </p>
                 <nav className="flex gap-2 overflow-x-auto md:flex-col" aria-label="Admin navigation">
-                    <DiagnosesLink />
                     {items.map((item) => {
+                        if (item.href === "/admin/diagnoses") return <DiagnosesLink key={item.href} />;
+                        if (item.href === "/admin/reports") return <ReportsLink key={item.href} />;
                         const active = item.exact
                             ? pathname === item.href
                             : pathname.startsWith(item.href);
