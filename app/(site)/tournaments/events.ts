@@ -2,7 +2,7 @@ import { supabaseBrowser as supabase } from '@/lib/supabase-browser';
 import { COUNTRIES } from './countries';
 export type Status = 'upcoming' | 'ongoing' | 'finished';
 export type Event = {
-  key: string; id: string; name: string; type: 'tournament' | 'league' | 'putting';
+  key: string; id: string; name: string; type: 'tournament' | 'league' | 'putting' | 'putting_tournament';
   status: string; date: string | null; location: string; courseName: string; country: string | null;
   latitude: number | null; longitude: number | null; href: string | null;
 };
@@ -28,12 +28,17 @@ export function distanceKm(position: {lat: number; lng: number}, event: Event): 
     + Math.cos(position.lat * rad) * Math.cos(event.latitude * rad) * Math.sin((event.longitude - position.lng) * rad / 2) ** 2;
   return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
 }
+type SingleEventRow={event_status?:Status;id:string;name:string;finished_at:string|null;starts_at:string;local_start:string|null;location:string;country:string;address:string;latitude:number|null;longitude:number|null};
+export function singleEvents(rows: SingleEventRow[]): Event[] {
+ return rows.map(c=>({key:'single:'+c.id,id:c.id,name:c.name,type:'putting_tournament',status:c.event_status??(c.finished_at?'finished':Date.parse(c.starts_at)<=Date.now()?'ongoing':'upcoming'),date:c.local_start?.split('T')[0]??null,location:c.location,courseName:'',country:countryCode(c.country,c.address),latitude:c.latitude,longitude:c.longitude,href:'/tournaments/single/'+c.id}));
+}
 export async function loadEvents(userId: string) {
   const events: Event[] = [], errors: string[] = [];
-  const [tournaments, putting, membership] = await Promise.allSettled([
+  const [tournaments, putting, membership, singles] = await Promise.allSettled([
     supabase.from('tournaments').select('id,name,location,start_date,end_date,type,status,country,course_id,timezone').eq('is_published', true),
     supabase.rpc('get_public_putting_league_days_v1', { p_day_id: null }),
     supabase.from('tournament_players').select('tournament_id').eq('profile_id', userId).eq('status', 'registered'),
+    supabase.rpc('get_putting_tournaments_v1',{p_id:null,p_managed:false}),
   ]);
   const registered = new Set<string>();
   let membershipError = false;
@@ -88,5 +93,8 @@ export async function loadEvents(userId: string) {
       } catch { errors.push('A Putting event could not be displayed.'); }
     }
   } else errors.push('Putting events could not be loaded.');
+  if(singles.status==='fulfilled'&&!singles.value.error&&Array.isArray(singles.value.data)){
+    events.push(...singleEvents(singles.value.data));
+  }else errors.push('Single Competition events could not be loaded.');
   return {events, registered, membershipError, errors};
 }

@@ -26,6 +26,7 @@ export async function proxy(req: NextRequest) {
         pathname.startsWith("/courses/") ||
         pathname === "/verify-email" ||
         isPublicEventPath ||
+        /^\/tournaments\/single\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/?$/i.test(pathname) ||
         isSharedLiveRoundPath ||
         isTournamentLivePath || /^\/future\/leagues\/[^/]+\/round\/[^/]+\/?$/.test(pathname)
     );

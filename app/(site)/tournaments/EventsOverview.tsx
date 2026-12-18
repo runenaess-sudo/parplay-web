@@ -1,8 +1,9 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
+import {supabaseBrowser as db} from '@/lib/supabase-browser';
 import { COUNTRIES } from './countries';
-import { countryCode, distanceKm, loadEvents, type Status } from './events';
+import { countryCode, distanceKm, loadEvents, singleEvents, type Status } from './events';
 
 type Data = Awaited<ReturnType<typeof loadEvents>>;
 const field = 'w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm text-white focus:border-blue-400 focus:outline-none';
@@ -28,6 +29,16 @@ export default function EventsOverview({userId, profileCountry}: {userId: string
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [userId, retry]);
+  useEffect(()=>{
+    let active=true, version=0;
+    const sync=async()=>{if(document.visibilityState!=='visible')return;const current=++version;
+      const {data:rows,error}=await db.rpc('get_putting_tournaments_v1',{p_id:null,p_managed:false});
+      if(active&&current===version&&!error&&Array.isArray(rows))setData(old=>old?{...old,events:[...old.events.filter(e=>e.type!=='putting_tournament'),...singleEvents(rows)]}:old);
+    };
+    const channel=db.channel('single-event-list').on('postgres_changes',{event:'UPDATE',schema:'public',table:'putting_tournament_scorecards'},()=>{void sync();}).subscribe();
+    const focus=()=>{void sync();};window.addEventListener('focus',focus);window.addEventListener('online',focus);document.addEventListener('visibilitychange',focus);
+    return()=>{active=false;version++;void db.removeChannel(channel);window.removeEventListener('focus',focus);window.removeEventListener('online',focus);document.removeEventListener('visibilitychange',focus);};
+  },[]);
   function locate() {
     if (!navigator.geolocation) { setLocationMessage('Location is unavailable. You can still browse all events.'); return; }
     setLocationMessage("Finding your location...");
@@ -79,7 +90,7 @@ export default function EventsOverview({userId, profileCountry}: {userId: string
       <p aria-live="polite" className="text-sm text-slate-400">{events.length} {events.length === 1 ? 'event' : 'events'}</p>
       {!events.length ? <p className="rounded-2xl border border-slate-800 p-10 text-center text-slate-400">No matching events.</p> : <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {events.map(event => {
-          const content = <><div className="flex items-center justify-between gap-3 text-xs font-semibold"><span className={event.type === 'putting' ? 'text-yellow-300' : event.type === 'league' ? 'text-blue-300' : 'text-emerald-300'}>{event.type === 'putting' ? 'Putting' : event.type === 'league' ? 'League' : 'Tournament'}</span>
+          const content = <><div className="flex items-center justify-between gap-3 text-xs font-semibold"><span className={['putting','putting_tournament'].includes(event.type) ? 'text-yellow-300' : event.type === 'league' ? 'text-blue-300' : 'text-emerald-300'}>{event.type === 'putting_tournament' ? 'Single Competition' : event.type === 'putting' ? 'Putting' : event.type === 'league' ? 'League' : 'Tournament'}</span>
             <span className={'rounded-full px-2.5 py-1 ' + (event.status === 'ongoing' ? 'bg-emerald-500/15 text-emerald-300' : event.status === 'finished' ? 'bg-slate-700 text-slate-300' : 'bg-blue-500/15 text-blue-300')}>{labels[event.status as Status]}</span></div>
             <h2 className="mt-4 text-lg font-bold text-white">{event.name}</h2>
             <p className="mt-2 text-sm text-slate-300">{event.date ? new Intl.DateTimeFormat('en-GB', {day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(event.date.slice(0,10) + 'T12:00:00Z')) : 'Date to be announced'}</p>
