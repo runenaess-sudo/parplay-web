@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import SingleCompetitionInfo, { SingleCompetitionHeader, type PublicInfoDetails } from "./SingleCompetitionInfo";
 import PlayerClub, { type PlayerClubMetadata } from "@/components/events/PlayerClub";
 import { useEffect, useState } from "react";
 import { supabaseBrowser as db } from "@/lib/supabase-browser";
@@ -23,6 +24,10 @@ type Event = {
   holes_per_round: number;
   putts_per_hole: number;
   start_method: string;
+  start_interval_minutes: number;
+  players_per_group: number;
+  groups_published_at: string | null;
+  local_start: string | null;
   registration_deadline: string;
   registration_open: boolean;
   registration_opens_at: string | null;
@@ -84,10 +89,28 @@ export default function SingleCompetition({ id }: { id: string }) {
       group: string;
       player?: string;
     } | null>(null);
+  const [details, setDetails] = useState<PublicInfoDetails | null>(null);
+  const [detailsError, setDetailsError] = useState("");
   useEffect(() => {
     let active = true,
       version = 0;
     let registrationTimer: ReturnType<typeof setTimeout> | undefined;
+    let detailsInFlight = false;
+    setDetails(null);
+    setDetailsError("");
+    const refreshDetails = async () => {
+      if (!active || detailsInFlight) return;
+      detailsInFlight = true;
+      try {
+        const value = await rpc("get_putting_public_details_v1", {
+          p_id: id, p_type: "putting_tournament", p_managed: false,
+        });
+        if (!value || !Array.isArray(value.contacts)) throw Error("Invalid public details response.");
+        if (active) { setDetails(value); setDetailsError(""); }
+      } catch {
+        if (active) { setDetails(null); setDetailsError("Public event image and contact information could not load."); }
+      } finally { detailsInFlight = false; }
+    };
     const refresh = async (registrationOnly = false): Promise<void> => {
       clearTimeout(registrationTimer);
       const v = ++version;
@@ -126,7 +149,12 @@ export default function SingleCompetition({ id }: { id: string }) {
     const sync = () => {
       if (document.visibilityState === "visible") void refresh();
     };
-    sync();
+    // Public presentation refreshes on entry, focus and publication changes.
+    // Scorecard signals and registration-boundary refreshes keep their existing calls.
+    const syncInfo = () => {
+      if (document.visibilityState === "visible") { sync(); void refreshDetails(); }
+    };
+    syncInfo();
     const channel = db
       .channel("single-web:" + id)
       .on(
@@ -147,34 +175,24 @@ export default function SingleCompetition({ id }: { id: string }) {
           table: "putting_tournament_publication_changes",
           filter: "tournament_id=eq." + id,
         },
-        sync,
+        syncInfo,
       )
       .subscribe((status) => {
         if (status === "SUBSCRIBED") sync();
       });
-    window.addEventListener("online", sync);
-    window.addEventListener("focus", sync);
-    document.addEventListener("visibilitychange", sync);
+    window.addEventListener("online", syncInfo);
+    window.addEventListener("focus", syncInfo);
+    document.addEventListener("visibilitychange", syncInfo);
     return () => {
       active = false;
       clearTimeout(registrationTimer);
       version++;
       void db.removeChannel(channel);
-      window.removeEventListener("online", sync);
-      window.removeEventListener("focus", sync);
-      document.removeEventListener("visibilitychange", sync);
+      window.removeEventListener("online", syncInfo);
+      window.removeEventListener("focus", syncInfo);
+      document.removeEventListener("visibilitychange", syncInfo);
     };
   }, [id, retry]);
-  const registrationNorwegian = typeof document !== "undefined" && /^(nb|nn|no)(-|$)/i.test(document.documentElement.lang);
-  const registrationLabels = registrationNorwegian
-    ? { unpublished: "Upublisert", scheduled: "Planlagt", open: "Påmeldingen er åpen", closed: "Påmeldingen er stengt", full: "Fullt påmeldt" }
-    : { unpublished: "Unpublished", scheduled: "Scheduled", open: "Registration Open", closed: "Registration Closed", full: "Registration Full" };
-  const registrationTime = (value: string) => {
-    const date = new Date(value), locale = registrationNorwegian ? "nb-NO" : "en-GB";
-    const zone = event?.timezone ?? "UTC";
-    return new Intl.DateTimeFormat(locale, { timeZone: zone, day: "numeric", month: "short", year: "numeric" }).format(date)
-      + " · " + new Intl.DateTimeFormat(locale, { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
-  };
   const time = (value: string) =>
     new Date(value).toLocaleString("en-GB", {
       timeZone: event?.timezone ?? "UTC",
@@ -210,16 +228,7 @@ export default function SingleCompetition({ id }: { id: string }) {
               Finished
             </div>
           )}
-          <header className={panel}>
-            <p className="font-semibold text-[#E6C477]">Single Competition</p>
-            <h1 className="mt-3 text-3xl font-bold text-white">{event.name}</h1>
-            <p className="mt-3">
-              {time(event.starts_at)} ? {event.timezone}
-            </p>
-            <p>
-              {event.location} ? {event.country}
-            </p>
-          </header>
+          <SingleCompetitionHeader competition={event} details={details} className={panel} />
           <nav className="flex flex-wrap gap-2" aria-label="Event sections">
             {["Info", "Players", "Groups", "Results"].map((t) => (
               <button
@@ -236,37 +245,10 @@ export default function SingleCompetition({ id }: { id: string }) {
             ))}
           </nav>
           <section className={panel}>
-            <h2 className="mb-4 text-xl font-bold text-white">
+            {tab !== "Info" && <h2 className="mb-4 text-xl font-bold text-white">
               {tab === "Results" ? "Live Results" : tab}
-            </h2>
-            {tab === "Info" && (
-              <div className="space-y-4">
-                <p className="whitespace-pre-wrap">{event.description}</p>
-                <p>{event.address}</p>
-                <p>
-                  {event.rounds} rounds ? {event.holes_per_round} holes per
-                  round ? {event.putts_per_hole} putts per hole ?{" "}
-                  {event.start_method === "GOLF"
-                    ? "Golf Start"
-                    : "Shotgun Start"}
-                </p>
-                <p>
-                  One hit = one point. Most total hits wins within each class.
-                </p>
-                <p>
-                  {event.player_count}/{event.capacity} players · {event.registration_state ? registrationLabels[event.registration_state.status] : "—"}
-                  {event.registration_opens_at && <>
-                    <br />{registrationNorwegian ? "Åpner" : "Opens"}: {registrationTime(event.registration_opens_at)}
-                  </>}
-                  <br />
-                  {registrationNorwegian ? "Påmeldingsfrist" : "Deadline"}: {registrationTime(event.registration_deadline)}
-                </p>
-                <p className="text-[#B7C9E3]">
-                  Register, administer the competition and enter scores in the
-                  ParPlay app.
-                </p>
-              </div>
-            )}
+            </h2>}
+            {tab === "Info" && <SingleCompetitionInfo competition={event} details={details} detailsError={detailsError} />}
             {tab === "Players" &&
               event.classes.map((c) => (
                 <div key={c.id} className="mb-5">
