@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import PlayerClub from '@/components/events/PlayerClub';
 import {useEffect,useState} from 'react';
 import TournamentLivePage from '@/components/tournament-live/TournamentLivePage';
 import Registration,{button} from './Registration';
@@ -10,7 +11,7 @@ const tabs=['Registration','Players','Results','Groups','Scorecard','My Rounds',
 type Tab=typeof tabs[number];
 const panel='rounded-2xl border border-slate-700 bg-slate-900/60 p-5 sm:p-6';
 function name(row:Row){return row.display_name||row.full_name||row.username||'ParPlay player';}
-function Roster({rows}:{rows:Row[]}){return !rows.length?<p className="text-slate-400">No published players yet.</p>:<div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-slate-400"><tr><th className="p-3">Player</th><th className="p-3">Class</th><th className="p-3">Status</th></tr></thead><tbody>{rows.map((p,i)=><tr key={p.profile_id??p.player_id??p.id??i} className="border-t border-slate-800"><td className="p-3 font-medium text-white">{name(p)}</td><td className="p-3">{p.class_code??p.class_name??"-"}</td><td className="p-3">{p.status??'Registered'}</td></tr>)}</tbody></table></div>;}
+function Roster({rows,showClubs=false}:{rows:Row[];showClubs?:boolean}){return !rows.length?<p className="text-slate-400">No published players yet.</p>:<div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-slate-400"><tr><th className="p-3">Player</th><th className="p-3">Class</th><th className="p-3">Status</th></tr></thead><tbody>{rows.map((p,i)=><tr key={p.profile_id??p.player_id??p.id??i} className="border-t border-slate-800"><td className="p-3 font-medium text-white">{name(p)}{showClubs&&<PlayerClub player={p}/>}</td><td className="p-3">{p.class_code??p.class_name??"-"}</td><td className="p-3">{p.status??'Registered'}</td></tr>)}</tbody></table></div>;}
 export default function EventDetails({id,putting=false,roundId,userId}:{id:string;putting?:boolean;roundId?:string;userId:string}){
   const [c,setC]=useState<Context|null>(null),[error,setError]=useState(''),[revision,setRevision]=useState(0),[tab,setTab]=useState<Tab>('Info');
   useEffect(()=>{let active=true;setC(null);setError('');void context(id,putting,roundId,userId).then(v=>{if(active)setC(v);}).catch(e=>{if(active)setError(fail(e));});return()=>{active=false;};},[id,putting,roundId,userId,revision]);
@@ -40,7 +41,7 @@ function ReadSection({c,tab}:{c:Context;tab:Tab}){
     void reader(c).then(v=>{if(active)setData(v);}).catch(e=>{if(active)setError(fail(e));});return()=>{active=false;};},[c,tab,retry]);
   if(error)return <div role="alert"><p className="mb-4 text-rose-300">{error}</p><button className={button} onClick={()=>setRetry(v=>v+1)}>Retry</button></div>;
   if(!data)return <p role="status" className="text-slate-400">Loading {tab.toLowerCase()}-</p>;
-  if(tab==='Players')return <Roster rows={data.players}/>;
+  if(tab==='Players')return <Roster rows={data.players} showClubs/>;
   if(tab==='Info')return <div className="space-y-5 whitespace-pre-wrap text-slate-300">
     <p>{c.event.description||'No additional information has been published.'}</p>
     <p>{c.round?.course_name??c.event.location} {c.round?.layout_name??''}</p>
@@ -53,7 +54,7 @@ function ReadSection({c,tab}:{c:Context;tab:Tab}){
   if(c.kind==='putting'&&(tab==='Groups'||tab==='Results'))return <PuttingMatches c={c} rounds={tab==='Groups'?data:data.rounds} resultsView={tab==='Results'}/>;
   if(tab==='Results'&&c.kind==='tournament'){
     const first=data.rounds?.[0]?.id;
-    return first?<TournamentLivePage tournamentId={c.id} roundId={first}/>:<p className="text-slate-400">No published results yet.</p>;
+    return first?<TournamentLivePage tournamentId={c.id} roundId={first} showClubs/>:<p className="text-slate-400">No published results yet.</p>;
   }
   if(tab==='Results'&&c.kind==='league')return <LeagueResults data={data}/>;
   return null;
@@ -64,18 +65,19 @@ function LeagueResults({data}:{data:Row}){
   const rows=selection==='total'?data.totals:data.rounds.find((r:Row)=>r.id===selection)?.players??[];
   return <div className="space-y-4"><div className="flex flex-wrap gap-2"><button className={button} aria-pressed={selection==='total'} onClick={()=>setSelection('total')}>Total</button>{data.rounds.map((r:Row)=><button key={r.id} className={button} aria-pressed={selection===r.id} onClick={()=>setSelection(r.id)}>Round {r.round_number}</button>)}</div><ResultsTable rows={rows.map((p:Row)=>({...p,class_name:p.class_label,score:p.relative_to_par,points:p.league_points}))}/></div>;
 }
-function ResultsTable({rows}:{rows:Row[]}){return !rows.length?<p className="text-slate-400">No published results yet.</p>:<div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-slate-400"><tr>{['Place','Player','Class','Score','Points'].map(v=><th key={v} className="p-3">{v}</th>)}</tr></thead><tbody>{rows.map((p,i)=><tr key={p.player_id??p.profile_id??i} className="border-t border-slate-800"><td className="p-3">{p.place}</td><td className="p-3 text-white">{name(p)}</td><td className="p-3">{p.class_name}</td><td className="p-3">{p.score??"-"}</td><td className="p-3">{p.points??"-"}</td></tr>)}</tbody></table></div>;}
+function ResultsTable({rows}:{rows:Row[]}){return !rows.length?<p className="text-slate-400">No published results yet.</p>:<div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-slate-400"><tr>{['Place','Player','Class','Score','Points'].map(v=><th key={v} className="p-3">{v}</th>)}</tr></thead><tbody>{rows.map((p,i)=><tr key={p.player_id??p.profile_id??i} className="border-t border-slate-800"><td className="p-3">{p.place}</td><td className="p-3 text-white">{name(p)}<PlayerClub player={p}/></td><td className="p-3">{p.class_name}</td><td className="p-3">{p.score??"-"}</td><td className="p-3">{p.points??"-"}</td></tr>)}</tbody></table></div>;}
 function PuttingMatches({c,rounds,resultsView}:{c:Context;rounds:Row[];resultsView:boolean}){
   const [roster,setRoster]=useState<Row|null>(null),[error,setError]=useState(''),[selection,setSelection]=useState('total');
   useEffect(()=>{let active=true;void players(c).then(v=>{if(active)setRoster(v);}).catch(e=>{if(active)setError(fail(e));});return()=>{active=false;};},[c]);
   if(error)return <p role="alert" className="text-rose-300">{error}</p>;if(!roster)return <p>Loading players...</p>;
   const player=(id:string)=>roster.players.find((p:Row)=>p.player_id===id);
+  const clubs:Record<string,Row>=resultsView?Object.fromEntries(rounds.flatMap(r=>(r.duels??[]).flatMap((d:Row)=>d.players??[])).map((p:Row)=>[p.player_id,p])):{};
   const className=(id:string)=>roster.classes.find((p:Row)=>p.id===id)?.name??'';
   const visible=rounds.filter(r=>r.status==='PUBLISHED');
   if(!resultsView)return <div className="space-y-4">{!visible.length&&<p>No published groups yet.</p>}{visible.map(r=><div key={r.id}><h3 className="mb-3 text-lg font-bold text-white">Round {r.round_number}</h3>{[...(r.duels??[])].sort((a:Row,b:Row)=>String(a.class_id).localeCompare(String(b.class_id))||a.position-b.position).map((d:Row)=><div key={d.id} className="mb-3 rounded-xl border border-slate-700 p-4"><h4 className="font-semibold text-blue-200">{className(d.class_id)}  - Basket {[...(r.duels??[])].filter((v:Row)=>v.class_id===d.class_id).sort((a:Row,b:Row)=>a.position-b.position).findIndex((v:Row)=>v.id===d.id)+1}</h4><Roster rows={d.players.map((p:Row)=>({...player(p.player_id),status:d.kind==='DUEL'?d.duel_status:d.kind}))}/></div>)}</div>)}</div>;
   const data={rounds:visible} as Matches;
   const rows=leagueDayResults(data,selection==='total'?'total':Number(selection));
   return <div className="space-y-4"><div className="flex flex-wrap gap-2"><button className={button} onClick={()=>setSelection('total')}>Total</button>{visible.map(r=><button key={r.id} className={button} onClick={()=>setSelection(String(r.round_number))}>Round {r.round_number}</button>)}</div>
-    <ResultsTable rows={rows.map(p=>({...p,display_name:name(player(p.player_id)??{}),class_name:className(p.class_id),score:p.hits,points:p.match}))}/>
+    <ResultsTable rows={rows.map(p=>({...p,club_name:clubs[p.player_id]?.club_name,club_lock_state:clubs[p.player_id]?.club_lock_state,display_name:name(player(p.player_id)??{}),class_name:className(p.class_id),score:p.hits,points:p.match}))}/>
   </div>;
 }

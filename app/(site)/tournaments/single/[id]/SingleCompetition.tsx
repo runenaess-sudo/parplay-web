@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
+import PlayerClub, { type PlayerClubMetadata } from "@/components/events/PlayerClub";
 import { useEffect, useState } from "react";
 import { supabaseBrowser as db } from "@/lib/supabase-browser";
-type Player = {
+type Player = PlayerClubMetadata & {
   player_id: string;
   class_id: string;
   name: string;
@@ -24,6 +25,12 @@ type Event = {
   start_method: string;
   registration_deadline: string;
   registration_open: boolean;
+  registration_opens_at: string | null;
+  registration_state: {
+    status: "unpublished" | "scheduled" | "open" | "closed" | "full";
+    server_now: string;
+    next_transition_at: string | null;
+  };
   capacity: number;
   player_count: number;
   classes: { id: string; name: string }[];
@@ -80,13 +87,15 @@ export default function SingleCompetition({ id }: { id: string }) {
   useEffect(() => {
     let active = true,
       version = 0;
-    const refresh = async () => {
+    let registrationTimer: ReturnType<typeof setTimeout> | undefined;
+    const refresh = async (registrationOnly = false): Promise<void> => {
+      clearTimeout(registrationTimer);
       const v = ++version;
       try {
         const [events, g, r] = await Promise.all([
-          rpc("get_putting_tournaments_v1", { p_id: id, p_managed: false }),
-          rpc("get_putting_tournament_groups_v1", { p_id: id }),
-          rpc("get_putting_tournament_results_v1", {
+          rpc("get_putting_tournament_registration_v2", { p_id: id }).then(value => [value]),
+          registrationOnly ? Promise.resolve(null) : rpc("get_putting_tournament_groups_v1", { p_id: id }),
+          registrationOnly ? Promise.resolve(null) : rpc("get_putting_tournament_results_v1", {
             p_id: id,
             p_admin: false,
           }),
@@ -94,11 +103,24 @@ export default function SingleCompetition({ id }: { id: string }) {
         if (!active || v !== version) return;
         if (!events?.[0]) throw Error("Competition unavailable.");
         setEvent(events[0]);
-        setGroups(g.groups);
-        setResults(r.players);
+        if (g) setGroups(g.groups);
+        if (r) setResults(r.players);
+        const state = events[0].registration_state;
+        const delay = state?.next_transition_at
+          ? Date.parse(state.next_transition_at) - Date.parse(state.server_now)
+          : NaN;
+        if (Number.isFinite(delay) && delay > 0) {
+          registrationTimer = setTimeout(() => void refresh(true), Math.min(delay + 100, 2147483647));
+        }
         setError("");
       } catch (e) {
-        if (active && v === version) setError(message(e));
+        if (active && v === version) {
+          setEvent(null);
+          setGroups([]);
+          setResults([]);
+          setSelected(null);
+          setError(message(e));
+        }
       }
     };
     const sync = () => {
@@ -117,6 +139,16 @@ export default function SingleCompetition({ id }: { id: string }) {
         },
         sync,
       )
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "putting_tournament_publication_changes",
+          filter: "tournament_id=eq." + id,
+        },
+        sync,
+      )
       .subscribe((status) => {
         if (status === "SUBSCRIBED") sync();
       });
@@ -125,6 +157,7 @@ export default function SingleCompetition({ id }: { id: string }) {
     document.addEventListener("visibilitychange", sync);
     return () => {
       active = false;
+      clearTimeout(registrationTimer);
       version++;
       void db.removeChannel(channel);
       window.removeEventListener("online", sync);
@@ -132,6 +165,16 @@ export default function SingleCompetition({ id }: { id: string }) {
       document.removeEventListener("visibilitychange", sync);
     };
   }, [id, retry]);
+  const registrationNorwegian = typeof document !== "undefined" && /^(nb|nn|no)(-|$)/i.test(document.documentElement.lang);
+  const registrationLabels = registrationNorwegian
+    ? { unpublished: "Upublisert", scheduled: "Planlagt", open: "Påmeldingen er åpen", closed: "Påmeldingen er stengt", full: "Fullt påmeldt" }
+    : { unpublished: "Unpublished", scheduled: "Scheduled", open: "Registration Open", closed: "Registration Closed", full: "Registration Full" };
+  const registrationTime = (value: string) => {
+    const date = new Date(value), locale = registrationNorwegian ? "nb-NO" : "en-GB";
+    const zone = event?.timezone ?? "UTC";
+    return new Intl.DateTimeFormat(locale, { timeZone: zone, day: "numeric", month: "short", year: "numeric" }).format(date)
+      + " · " + new Intl.DateTimeFormat(locale, { timeZone: zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
+  };
   const time = (value: string) =>
     new Date(value).toLocaleString("en-GB", {
       timeZone: event?.timezone ?? "UTC",
@@ -152,7 +195,11 @@ export default function SingleCompetition({ id }: { id: string }) {
         </div>
       )}
       {!event ? (
-        <p>Loading Single Competition...</p>
+        <p>
+          {error
+            ? "Competition unavailable. It may no longer be published."
+            : "Loading Single Competition..."}
+        </p>
       ) : (
         <>
           {event.finished_at && (
@@ -207,10 +254,12 @@ export default function SingleCompetition({ id }: { id: string }) {
                   One hit = one point. Most total hits wins within each class.
                 </p>
                 <p>
-                  {event.player_count}/{event.capacity} players ? Registration{" "}
-                  {event.registration_open ? "open" : "closed"}
+                  {event.player_count}/{event.capacity} players · {event.registration_state ? registrationLabels[event.registration_state.status] : "—"}
+                  {event.registration_opens_at && <>
+                    <br />{registrationNorwegian ? "Åpner" : "Opens"}: {registrationTime(event.registration_opens_at)}
+                  </>}
                   <br />
-                  Deadline: {time(event.registration_deadline)}
+                  {registrationNorwegian ? "Påmeldingsfrist" : "Deadline"}: {registrationTime(event.registration_deadline)}
                 </p>
                 <p className="text-[#B7C9E3]">
                   Register, administer the competition and enter scores in the
@@ -230,6 +279,7 @@ export default function SingleCompetition({ id }: { id: string }) {
                         key={p.player_id}
                       >
                         {p.name}
+                        <PlayerClub player={p} />
                         {p.participation !== "ACTIVE"
                           ? " ? " + p.participation
                           : ""}
@@ -298,6 +348,7 @@ export default function SingleCompetition({ id }: { id: string }) {
                                 >
                                   {p.name}
                                 </button>
+                                <PlayerClub player={p} />
                                 {p.participation !== "ACTIVE" && (
                                   <span> ? {p.participation}</span>
                                 )}

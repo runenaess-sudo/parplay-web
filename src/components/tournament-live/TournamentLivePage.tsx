@@ -1,5 +1,6 @@
 'use client';
 
+import PlayerClub from '@/components/events/PlayerClub';
 import { useEffect, useRef, useState } from 'react';
 import { supabaseBrowser } from '@/lib/supabase-browser';
 import { getInitials, getScoreDisplayStyle } from '@/lib/live-score-presentation';
@@ -11,7 +12,7 @@ import { readTournamentView, type Overview } from '@/lib/tournament-overview';
 import { compareEventClasses } from '@/lib/event-class-order';
 import styles from './TournamentLivePage.module.css';
 
-export default function TournamentLivePage({ tournamentId, roundId, eventType = 'tournament' }: { tournamentId: string; roundId: string; eventType?: 'tournament' | 'league' }) {
+export default function TournamentLivePage({ tournamentId, roundId, eventType = 'tournament', showClubs = false }: { tournamentId: string; roundId: string; eventType?: 'tournament' | 'league'; showClubs?: boolean }) {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [view, setView] = useState(eventType === 'tournament' ? roundId : 'total');
   const requestedView = useRef(eventType === 'tournament' ? roundId : 'total');
@@ -121,7 +122,7 @@ export default function TournamentLivePage({ tournamentId, roundId, eventType = 
       <div className={styles.tableScroll}><table className={styles.table}>
         <thead><tr><th>#</th><th className={styles.player}>Player</th><th>Total</th><th>Holes played</th><th>Rounds finished / played</th></tr></thead>
         <tbody>{totalClass.players.map(p => <tr key={p.player_id}>
-          <td>{p.place ?? '—'}</td><th scope="row" className={styles.player}>{p.display_name}
+          <td>{p.place ?? '—'}</td><th scope="row" className={styles.player}>{p.display_name}{showClubs && <PlayerClub player={p} />}
             {p.has_conflict && <small className={styles.conflictText}>Score discrepancy / unavailable total</small>}</th>
           <td>{relative(p.relative_to_par)}{p.provisional && !p.has_conflict && <sup>*</sup>}</td>
           <td>{p.completed_hole_count}</td><td>{p.rounds_finished} / {p.rounds_played}</td>
@@ -150,7 +151,7 @@ export default function TournamentLivePage({ tournamentId, roundId, eventType = 
               <td className={styles.position}>{place ?? '—'}</td>
               <th scope="row" className={styles.player}><div className={styles.identity}>
                 <span className={styles.avatar} aria-hidden="true">{getInitials(p.display_name)}</span>
-                <span>{p.display_name}{eventType === 'tournament' && <>
+                <span>{p.display_name}{showClubs && <PlayerClub player={overview?.classes.flatMap(c => c.players).find(row => row.player_id === p.player_id) ?? {}} />}{eventType === 'tournament' && <>
                   {p.group_number != null && <small>Group {p.group_number}{p.group_start_time ? ' - ' + new Date(p.group_start_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</small>}
                   {!p.started && <small>Not started</small>}
                 </>}{p.has_conflict && <small className={styles.conflictText}>Score discrepancy</small>}</span>

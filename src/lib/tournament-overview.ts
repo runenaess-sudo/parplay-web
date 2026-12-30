@@ -1,5 +1,6 @@
+import type { PlayerClubMetadata } from '@/components/events/PlayerClub';
 import { readPublicEventRound } from './public-event-round';
-export type TotalPlayer = { player_id: string; display_name: string; relative_to_par: number | null; place: number | null;
+export type TotalPlayer = PlayerClubMetadata & { player_id: string; display_name: string; relative_to_par: number | null; place: number | null;
   completed_hole_count: number; rounds_played: number; rounds_finished: number; has_conflict: boolean; provisional: boolean };
 export type Overview = { version: 1; tournament: { id: string; name: string };
   rounds: { id: string; round_number: number; status: string }[];

@@ -11,6 +11,7 @@ const labels = {upcoming: 'Upcoming', ongoing: 'Ongoing', finished: 'Finished'};
 export default function EventsOverview({userId, profileCountry}: {userId: string; profileCountry: string | null}) {
   const [data, setData] = useState<Data | null>(null), [loading, setLoading] = useState(true);
   const [error, setError] = useState(''), [retry, setRetry] = useState(0);
+  const [publicationEvents,setPublicationEvents]=useState<ReturnType<typeof singleEvents>|null>(null);
   const [status, setStatus] = useState<Status>('upcoming'), [scope, setScope] = useState<'all' | 'my'>('all');
   const [search, setSearch] = useState(''), [month, setMonth] = useState('all'), [radius, setRadius] = useState('9999');
   const [country, setCountry] = useState(countryCode(profileCountry) ?? 'all');
@@ -33,12 +34,12 @@ export default function EventsOverview({userId, profileCountry}: {userId: string
     let active=true, version=0;
     const sync=async()=>{if(document.visibilityState!=='visible')return;const current=++version;
       const {data:rows,error}=await db.rpc('get_putting_tournaments_v1',{p_id:null,p_managed:false});
-      if(active&&current===version&&!error&&Array.isArray(rows))setData(old=>old?{...old,events:[...old.events.filter(e=>e.type!=='putting_tournament'),...singleEvents(rows)]}:old);
+      if(active&&current===version&&!error&&Array.isArray(rows))setPublicationEvents(singleEvents(rows));
     };
-    const channel=db.channel('single-event-list').on('postgres_changes',{event:'UPDATE',schema:'public',table:'putting_tournament_scorecards'},()=>{void sync();}).subscribe();
+    const channel=db.channel('single-event-list').on('postgres_changes',{event:'UPDATE',schema:'public',table:'putting_tournament_scorecards'},()=>{void sync();}).on('postgres_changes',{event:'*',schema:'public',table:'putting_tournament_publication_changes'},()=>{void sync();}).subscribe(status=>{if(status==='SUBSCRIBED')void sync();});
     const focus=()=>{void sync();};window.addEventListener('focus',focus);window.addEventListener('online',focus);document.addEventListener('visibilitychange',focus);
     return()=>{active=false;version++;void db.removeChannel(channel);window.removeEventListener('focus',focus);window.removeEventListener('online',focus);document.removeEventListener('visibilitychange',focus);};
-  },[]);
+  },[retry]);
   function locate() {
     if (!navigator.geolocation) { setLocationMessage('Location is unavailable. You can still browse all events.'); return; }
     setLocationMessage("Finding your location...");
@@ -48,7 +49,8 @@ export default function EventsOverview({userId, profileCountry}: {userId: string
   }
   const events = useMemo(() => {
     const year = new Date().getFullYear(), query = search.trim().toLowerCase();
-    return (data?.events ?? []).map(event => ({...event, distance: position ? distanceKm(position, event) : null}))
+    const shown=publicationEvents===null?(data?.events??[]):[...(data?.events??[]).filter(e=>e.type!=='putting_tournament'),...publicationEvents];
+    return shown.map(event => ({...event, distance: position ? distanceKm(position, event) : null}))
       .filter(event => event.status === status
         && (country === 'all' || event.country === country)
         && (month === 'all' || !!event.date && Number(event.date.slice(0,4)) === year && Number(event.date.slice(5,7)) === Number(month))
@@ -57,7 +59,7 @@ export default function EventsOverview({userId, profileCountry}: {userId: string
         && (!position || radius === '9999' || event.distance !== null && event.distance <= Number(radius))
         && [event.name, event.location, event.courseName, event.type].some(value => value.toLowerCase().includes(query)))
       .sort((a,b) => status === 'finished' ? (b.date ?? '').localeCompare(a.date ?? '') : (a.date ?? '').localeCompare(b.date ?? ''));
-  }, [data, status, scope, search, country, month, position, radius]);
+  }, [data, publicationEvents, status, scope, search, country, month, position, radius]);
   const retryButton = <button type="button" onClick={() => setRetry(n => n + 1)} className="font-semibold text-blue-300 underline">Try again</button>;
   return <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
     <header><p className="text-sm font-semibold uppercase tracking-widest text-blue-300">ParPlay</p>

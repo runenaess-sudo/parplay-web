@@ -41,9 +41,9 @@ export async function players(c:Context){
     if(!Array.isArray(rows))throw Error('Invalid player roster.');
     return {players:rows};
   }
-  const r=await db.from('tournament_players').select('id,profile_id,status,class_code,class_name,profiles(username,full_name)').eq('tournament_id',c.id).in('status',['registered','waitlisted']).order('registered_at');
+  const r=await db.rpc('get_tournament_players_clubs_v1',{p_tournament_id:c.id,p_confirmed_only:true});
   if(r.error)throw r.error;
-  return {players:(r.data??[]).map((p:Row)=>({...p,display_name:p.profiles?.full_name||p.profiles?.username||'ParPlay player'}))};
+  return {players:(r.data??[]).sort((a:Row,b:Row)=>String(a.registered_at??'').localeCompare(String(b.registered_at??''))).map((p:Row)=>({...p,display_name:p.profiles?.full_name||p.profiles?.username||'ParPlay player'}))};
 }
 export async function registration(c:Context):Promise<Row>{
   if(c.kind==='putting')return players(c);
@@ -81,7 +81,11 @@ export async function groups(c:Context){
   if(!Array.isArray(data))throw Error('Invalid groups response.');return data;
 }
 export async function results(c:Context){
-  if(c.kind==='putting')return {rounds:await groups(c)};
+  if(c.kind==='putting'){
+    const data=await rpc('get_putting_league_results_clubs_v1',{p_day_id:c.id});
+    if(data?.day_id!==c.id||!Array.isArray(data.rounds))throw Error('Invalid match response.');
+    return {rounds:data.rounds.filter((r:Row)=>r.status==='PUBLISHED')};
+  }
   if(c.kind==='league')return rpc('get_public_league_results_v1',{p_tournament_id:c.id});
   return rpc('get_public_tournament_live_overview_v1',{p_tournament_id:c.id});
 }
